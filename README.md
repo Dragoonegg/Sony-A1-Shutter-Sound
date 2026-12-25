@@ -4,9 +4,9 @@
 
 > **适用范围**：严格仅限初代 ILCE-1 / 固件 4.00。**不适用** ILCE-1 II（ILCE-1M2）、其他机型或其他固件版本。
 >
-> **使用前提**：相机需已安装可加载 `A1PLUGIN.SO` 的卡载加载器（例如 [Sony-A1-Plugin](https://github.com/Dragoonegg/Sony-A1-Plugin) 的卡端加载器）。本项目只提供 `A1PLUGIN.SO`、`A1PLUGIN.SHA` 与 `SHUTTER_SFX/` 音效，不安装、不修改加载器，不刷写相机固件。
+> **使用前提**：相机需已安装可加载 `A1PLUGIN.SO` 的卡载加载器（例如 [Sony-A1-Plugin](https://github.com/Abyjon/Sony-A1-Plugin) 的卡端加载器）。本项目只提供 `A1PLUGIN.SO`、`A1PLUGIN.SHA` 与 `SHUTTER_SFX/` 音效。
 >
-> **安全边界**：插件只读写运行期 RAM，不写存储卡、不写闪存、不修改相机固件；冷启（拔插电池）后由原厂流程恢复全部原厂声音。首次使用建议使用单独的测试卡，并确认可以承受卡端插件的常规风险。本项目为独立开源研究项目，与索尼公司无关。
+> **安全边界**：插件只读写运行期 RAM；冷启（拔插电池）后由原厂流程恢复全部原厂声音。首次使用建议使用单独的测试卡，并确认可以承受卡端插件的常规风险。本项目为独立开源研究项目，与索尼公司无关。
 
 ## 功能特性
 
@@ -139,4 +139,4 @@ python .\build.py report <a1cardload.log 或会话目录>
 
 ## 来源与许可
 
-本项目以 **GNU GPL v3** 发布，许可证全文见 [COPYING](./COPYING)。卡端属性读取、HUD/按键思路与声音接口研究等上游来源、提交号及许可边界见 [UPSTREAM.md](./UPSTREAM.md) 与 [docs/A1-Sound-API.md](./docs/A1-Sound-API.md)。索尼官方固件、原厂音效文件及用户备份不随本项目发布。
+本项目以 **GNU GPL v3** 发布，许可证全文见 [COPYING](./COPYING)。卡端属性读取、HUD/按键思路与声音接口研究等上游来源、提交号及许可边界见 [UPSTREAM.md](./UPSTREAM.md) 与 [docs/A1-Sound-API.md](./docs/A1-Sound-API.md)。
