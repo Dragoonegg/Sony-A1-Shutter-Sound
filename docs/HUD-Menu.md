@@ -49,19 +49,21 @@
 
 实现：[m35_audio.c](../src/m35_audio.c)、[m35_audio.h](../src/m35_audio.h)。
 
-- **自定义候选**：在 staging CP 缓冲中上传该槽位预编码的 format-0 载荷，并注册 kind 3/7/8/9/11/12：
-  - kind 3/7：整段载荷（`continuous=0`）；
-  - kind 8/9/11/12：`continuous=1`，`loop` 分别取 `A1_SND_LOOP_20FPS/60FPS/120FPS`，`first_length=0`（沿用已验证几何）。
-- **原厂候选**：从相机 `/usr/share/avsystemsound/` 读取 6 个原厂文件，拼接进**单个 24,320 B CP 缓冲**（文件本身均为 32 B 倍数），按原厂 beeplist 几何以缓冲内偏移地址注册：
-  - `Dslr_Emnt_High_10FPS_Kasha.bin` (2944 B, kind 3, 偏移 0)；
-  - `Dslr_Emnt_High_Shutter_Burst.bin` (2880 B, kind 7, 偏移 2944)；
-  - `20fps_KaSha.bin` (5568 B, kind 8, loop 0x4e0, first 0x720, 偏移 5824)；
-  - `Dslr_Emnt_High_Shutter_CONTINUOUS.bin` (5568 B, kind 9, 同几何, 偏移 11392)；
-  - `Dslr_Emnt_High_Shutter_CONTINUOUS_60fps.bin` (3968 B, kind 11, loop 0x380, first 0x500, 偏移 16960)；
-  - `Dslr_Emnt_High_Shutter_CONTINUOUS_120fps.bin` (3392 B, kind 12, loop 0x300, first 0x440, 偏移 20928)。
-- **事务与回滚**：先把新候选完整准备到 staging CP 缓冲并注册 6 个 kind；全部成功后释放旧候选缓冲。若中途失败或原厂文件读取失败，旧候选仍保留并重新注册，随后释放新缓冲；回滚本身失败时返回 `ROLLBACK` 并记录 `SND_ERR`。同一候选重注册（如 CFG 属性变化触发相机重置蜂鸣表）复用已有缓冲，不重新分配。
+- **自定义候选**：在 staging CP 缓冲中上传该槽位预编码的 format-0 载荷（另上传 64 B 全零静音缓冲），并注册 8 个快门 kind：
+  - kind 1（机械 KA，开帘）、kind 3（电子 KASHA）、kind 7/8/9/11/12（连拍）：整段载荷（`continuous=0`、`loop=0`、`first_length=0`）；连拍 kind 每帧重新从头触发，松开快门后最后一次触发继续播完整段 WAV（30 fps 走 kind 9）。
+  - kind 2（机械 SHA，关帘）：64 B 全零静音（仅 kind 1 发声，避免慢门/机械快门出现第二次自定义音）。
+- **原厂候选**：从相机 `/usr/share/avsystemsound/` 读取 8 个原厂文件，拼接进**单个 27,520 B CP 缓冲**（文件本身均为 32 B 倍数），按原厂 beeplist 几何以缓冲内偏移地址注册：
+  - `Dslr_Emnt_High_Shutter_Ka.bin` (256 B, kind 1, 偏移 0)；
+  - `Dslr_Emnt_High_Shutter_Sha.bin` (2944 B, kind 2, 偏移 256)；
+  - `Dslr_Emnt_High_10FPS_Kasha.bin` (2944 B, kind 3, 偏移 3200)；
+  - `Dslr_Emnt_High_Shutter_Burst.bin` (2880 B, kind 7, 偏移 6144)；
+  - `20fps_KaSha.bin` (5568 B, kind 8, loop 0x4e0, first 0x720, 偏移 9024)；
+  - `Dslr_Emnt_High_Shutter_CONTINUOUS.bin` (5568 B, kind 9, 同几何, 偏移 14592)；
+  - `Dslr_Emnt_High_Shutter_CONTINUOUS_60fps.bin` (3968 B, kind 11, loop 0x380, first 0x500, 偏移 20160)；
+  - `Dslr_Emnt_High_Shutter_CONTINUOUS_120fps.bin` (3392 B, kind 12, loop 0x300, first 0x440, 偏移 24128)。
+- **事务与回滚**：先把新候选完整准备到 staging CP 缓冲并注册 8 个 kind；全部成功后释放旧候选缓冲。若中途失败或原厂文件读取失败，旧候选仍保留并重新注册，随后释放新缓冲；回滚本身失败时返回 `ROLLBACK` 并记录 `SND_ERR`。同一候选重注册（如 CFG 属性变化触发相机重置蜂鸣表）复用已有缓冲，不重新分配。
 - **暂停/恢复**：暂停时对所有 kind 发 `enable=0` 并释放全部自有 CP 缓冲及 HUD；恢复时按当前候选重建（自定义从 RAM 载荷，原厂重新读取相机文件），并重新安装 HUD。
-- **恢复原厂**：菜单切到 `SND STOCK` 时按原厂 6 个文件重新准备并注册 kind 3/7/8/9/11/12，事务成功后释放自定义缓冲；冷启/换卡后由原厂启动流程恢复全部原厂声音。
+- **恢复原厂**：菜单切到 `SND STOCK` 时按原厂 8 个文件重新准备并注册 kind 1/2/3/7/8/9/11/12，事务成功后释放自定义缓冲；冷启/换卡后由原厂启动流程恢复全部原厂声音。
 
 ## 5. 最终版构建
 
@@ -85,7 +87,7 @@
 | `SLOT_OK` | `<t> <slot> <wav_bytes> <frames> <payload_bytes> <hash8>` | 槽位加载/编码成功；hash8 为 WAV FNV-1a 32 位前缀 |
 | `SLOT_ERR` | `<t> <slot> <stage> <rc>` | 槽位缺失/错误；stage 为 `MEDIA/API/OPEN/READ/SIZE/PARSE/FORMAT/EMPTY/ENC` |
 | `SEL` | `<t> <from> <to> <rc>` | 候选切换尝试；0=原厂，1..4=槽位；`rc=0` 成功，`1` 失败 |
-| `SND_STOCK` | `<t> <count> <rc>` | 原厂 6-kind 注册成功（count=6, rc=0） |
+| `SND_STOCK` | `<t> <count> <rc>` | 原厂 8-kind 注册成功（count=8, rc=0）；`SND_BURST` 为 count=7 |
 | `HUD_ERR` | `<t> <stage> <rc>` | HUD 绑定/安装失败（`BIND` 或 `HOOK`）；菜单禁用 |
 | `KEY_ERR` | `<t> 0` | 没有「未设置」的 C1～C4 可用；菜单禁用 |
 

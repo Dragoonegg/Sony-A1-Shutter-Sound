@@ -30,6 +30,8 @@ enum {
     A1_SND_ALLOC_TYPE    = 0x70817u,
     A1_SND_REMOTE_AP     = 0u,
     A1_SND_REMOTE_CP     = 1u,
+    A1_SND_KIND_KA       = 1u,
+    A1_SND_KIND_SHA      = 2u,
     A1_SND_KIND_KASHA    = 3u,
     A1_SND_KIND_KASHA_CONTINUOUS = 7u,
     A1_SND_KIND_SPOT_KASHA       = 8u,

@@ -100,11 +100,11 @@ python .\tools\wav_convert.py --wav <输入.wav> --out .\SHUTTER_SFX\SHUTTER_1.W
 
 - **运行时间**：无 120 秒观察窗口、无暂停/恢复次数上限，持续运行到相机关机/卸载或冷启。
 - **RAM 日志**：2 KiB 日志写满后仅停止追加日志，不退出、不影响拍摄。
-- **单拍/连拍**：单拍 kind 3 与连拍 kind 7/8/9/11/12 使用当前候选；原厂候选会读取相机 `/usr/share/avsystemsound/` 下的 6 个原厂快门文件并注册。
+- **单拍/连拍/慢门**：单拍 kind 3、连拍 kind 7/8/9/11/12 与机械/慢门 kind 1/2 使用当前候选（机械开帘 kind 1 播自定义音、关帘 kind 2 静音）；原厂候选会读取相机 `/usr/share/avsystemsound/` 下的 8 个原厂快门文件并注册。
 - **静音/音频信号**：是否发声由相机自身音频设置决定；插件不把 `CFG` 属性作为硬门控，只记录基线信息。
 - **电源暂停/唤醒**：暂停时对所有 kind 发 `enable=0` 并释放自有 CP 缓冲及 HUD；唤醒后按当前候选重新注册（原厂候选重新读取原厂文件），并重新显示菜单键 HUD 与焦距数字。
 - **USB 连接**：与电源暂停区分记录；USB 导片不会使插件退出。
-- **恢复原厂**：在菜单中选择 `SND STOCK` 会立即恢复全部 6 个原厂 kind；冷启或换卡后由原厂启动流程恢复全部原厂声音。
+- **恢复原厂**：在菜单中选择 `SND STOCK` 会立即恢复全部 8 个原厂 kind；冷启或换卡后由原厂启动流程恢复全部原厂声音。
 
 ## 7. 日志核对与故障排查
 
@@ -131,8 +131,8 @@ python .\build.py report <日志文件或会话目录>
 - `SLOT_OK <t> <slot> <wav_bytes> <frames> <payload_bytes> <hash8>`：槽位读取/编码成功。
 - `SLOT_ERR <t> <slot> <stage> <rc>`：槽位失败及阶段。
 - `SEL <t> <from> <to> <rc>`：候选切换；`0` 失败、`1` 成功；候选编号 `0` 为原厂，`1..4` 为槽位。
-- `SND_STOCK <t> <count> <rc>`：原厂 6 个 kind 注册成功。
-- `SND_UP <t> <bytes> <kind> <rc>` / `SND_BURST <t> <count> <rc>`：自定义单拍/连拍注册结果。
+- `SND_STOCK <t> <count> <rc>`：原厂 8 个 kind 注册成功（count=8）。
+- `SND_UP <t> <bytes> <kind> <rc>` / `SND_BURST <t> <count> <rc>`：自定义单拍/连拍注册结果（`SND_BURST` count=7）。
 - `SND_ERR <t> <stage> <rc>`：音频事务失败；`ROLLBACK` 表示回滚自身也失败。
 - `HUD_ERR <t> <stage> <rc>`：HUD 绑定或挂钩失败，菜单禁用但默认声音仍工作。
 - `KEY_ERR <t> 0`：没有可用的「未设置」C 键，菜单禁用。

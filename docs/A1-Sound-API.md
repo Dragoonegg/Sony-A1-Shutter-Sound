@@ -95,6 +95,8 @@ typedef struct { uint32_t kind, count; uint8_t enable, pad[3]; } a1_play_t;
 
   | kind | beeplist 名称 | 原厂文件（大小） | continuous | contLength（loop） | contFirstLength |
   | --- | --- | --- | --- | --- | --- |
+  | 1 | BEEP_ID_KA | `Dslr_Emnt_High_Shutter_Ka.bin` (0x100) | 0 | 0 | 0 |
+  | 2 | BEEP_ID_SHA | `Dslr_Emnt_High_Shutter_Sha.bin` (0xB80) | 0 | 0 | 0 |
   | 3 | BEEP_ID_KASHA | `Dslr_Emnt_High_10FPS_Kasha.bin` (0xB80) | 0 | 0 | 0 |
   | 7 | BEEP_ID_KASHA_CONTINUOUS | `Dslr_Emnt_High_Shutter_Burst.bin` (0xB40) | 0 | 0 | 0 |
   | 8 | BEEP_ID_SPOT_KASHA | `20fps_KaSha.bin` (0x15C0) | 1 | 0x4E0 | 0x720 |
@@ -103,8 +105,9 @@ typedef struct { uint32_t kind, count; uint8_t enable, pad[3]; } a1_play_t;
   | 12 | BEEP_ID_KASHA_CONTINUOUS_4 | `..._CONTINUOUS_120fps.bin` (0xD40) | 1 | 0x300 | 0x440 |
 
   以上 kind 的 priority 均为 6；`0x0A..0x0F` 为保留 kind（无资源）。beeplist 的 KindID
-  列按十六进制解释（与 A9M3 文档一致）。最终版同时注册单拍 kind 3 与连拍 kind
-  7/8/9/11/12（与 A9M3 同族）。
+  列按十六进制解释（与 A9M3 文档一致）。A1 CP 快门声音选择器在慢门/机械状态依次播放
+  kind 1 (KA) + kind 2 (SHA)，电子单拍为 kind 3，连拍状态为 kind 7/9（30 fps 走 kind 9）。
+  最终版同时注册 kind 1/2/3/7/8/9/11/12。
 - 载荷按 32 B 分块：1 B 块头 + 31 个有符号 8 位采样，24 kHz 单声道；采样值为
   `int8 << (header & 0x0f)` 量级（原厂文件低 4 位指数 0..8，可容纳原厂峰值 ≤30,720）。
 - A1 原厂 KASHA 92 块中仅 9 块块头在 `0..7`，其余为 `0x08`/`0x12..0x18`；低 4 位为指数、
@@ -118,19 +121,20 @@ typedef struct { uint32_t kind, count; uint8_t enable, pad[3]; } a1_play_t;
 ## 5. 插件使用方式
 
 - **自定义候选**：把所选槽位预编码的 format-0 载荷上传到自有 CP 缓冲，以
-  priority 6 / format 0 同时注册单拍与连拍快门 kind：kind 3 与 7 为整段单次播放；kind
-  8/9/11/12 为连续 kind，按已验证几何把 `first_length` 设为 0，并把 `loop` 设为各自原厂
-  帧周期长度（0x4E0 / 0x4E0 / 0x380 / 0x300，`length=loop`），使连拍时循环播放所选片段
-  起始部分而不改变相机帧周期。
-- **原厂候选**：从 `/usr/share/avsystemsound/` 读取 6 个原厂快门文件并拼进单个 CP 缓冲，
-  按原厂 beeplist 几何注册 kind 3/7/8/9/11/12；切换/恢复过程使用 staging 缓冲，全部注册
-  成功后才释放旧缓冲，失败时回滚旧候选。
+  priority 6 / format 0 注册 8 个快门 kind：kind 1/3/7/8/9/11/12 为整段载荷单次播放
+  （`continuous=0`、`loop=0`、`first_length=0`）；kind 2 注册 64 B 全零静音（机械开帘
+  kind 1 响一次，关帘 kind 2 静音）。连拍 kind 每帧重新从头触发，松开快门后最后一次
+  触发继续播完整段 WAV；`continuous=1` 会在循环窗口边界截止，导致 30 fps（kind 9）
+  连拍结束后只剩约 50 ms 短音。
+- **原厂候选**：从 `/usr/share/avsystemsound/` 读取 8 个原厂快门文件（含 KA/SHA）并拼进
+  单个 CP 缓冲，按原厂 beeplist 几何注册 kind 1/2/3/7/8/9/11/12；切换/恢复过程使用
+  staging 缓冲，全部注册成功后才释放旧缓冲，失败时回滚旧候选。
 - **属性与生命周期**：相机切到静音/音频关闭时由相机自身决定是否请求这些 kind，插件只把
   属性写入 `CFG` 日志。属性变化时重新上传/注册。暂停时对所有已注册 kind 发送
   `enable=0` 并释放自有 CP 与 HUD；唤醒后按当前候选重建并向 HUD 重新安装。菜单切到原厂
-  候选时重新读取并注册全部 6 个原厂 kind，成功后释放自定义缓冲；冷启/拔电池/换卡后由
-  原厂启动流程恢复全部原厂声音。不改 KA(1)/SHA(2)/FocusLock(4)/提示音等其它 kind。
-- 保留 kind `0x0A` 不在当前发布版中使用；发布版只替换快门 kind 3/7/8/9/11/12，不触碰
+  候选时重新读取并注册全部 8 个原厂 kind，成功后释放自定义缓冲；冷启/拔电池/换卡后由
+  原厂启动流程恢复全部原厂声音。不改 FocusLock(4)/提示音等其它 kind。
+- 保留 kind `0x0A` 不在当前发布版中使用；发布版替换快门 kind 1/2/3/7/8/9/11/12，不触碰
   其它提示音。
 
 ## 6. 来源与限制

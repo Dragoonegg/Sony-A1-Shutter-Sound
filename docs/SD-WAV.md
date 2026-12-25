@@ -51,7 +51,7 @@ python .\tools\wav_convert.py --wav <输入.wav> --out .\SHUTTER_SFX\SHUTTER_1.W
 最终版的注册与生命周期（[m2.c](../src/m2.c) 的 `M3_SD_WAV` / `M3_5_MENU` / `M3_5_BETA` / `M35_DIAG` 编译分支）：
 
 - 构建标识 `Sony-A1-Shutter-Sound/M3.5-diag;ILCE-1/4.00;sd-wav-menu-diag`，日志前缀 `A1SND/5`。
-- 有效候选沿用单拍 kind 3 与连拍 kind 7/8/9/11/12 注册，暂停/唤醒释放并重注册；最终版常驻运行，无 120 秒观察窗口与暂停次数上限，2 KiB RAM 日志写满后仅停止追加。
+- 有效候选注册机械 kind 1/2（kind 2 为静音）、单拍 kind 3 与连拍 kind 7/8/9/11/12（整段 WAV、`continuous=0`），暂停/唤醒释放并重注册；最终版常驻运行，无 120 秒观察窗口与暂停次数上限，2 KiB RAM 日志写满后仅停止追加。
 - 拍摄路径不读卡、不编码；无动态内存分配。
 
 ## 3. 日志协议与校验

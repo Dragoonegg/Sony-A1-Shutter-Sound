@@ -25,7 +25,7 @@ A1 声音接口来自对 ILCE-1 4.00 官方固件包离线解包得到的 `appFw
 | 来源 | 本工程使用内容与边界 |
 |---|---|
 | A1 4.00 `appFw.so`（官方 `BODYDATA_ILCE-1_V400.DAT` 离线解包） | 5 个内部声音封装函数的 RVA 与指令指纹（分配 `0x2ea85e0`、释放 `0x2ea86e0`、传输 `0x2ea0c60`、注册 `0x2e9d840`、播放 `0x2e9e080`），结构体布局 `a1_alloc_req_t / a1_alloc_t / a1_xfer_t / a1_reg_t / a1_play_t`，以及 `PROP_SILENT_MODE_RVA` / `PROP_AUDIO_SIG_RVA` 诊断属性。只读分析与运行期调用，不修改 appFw。 |
-| A1 4.00 `/usr/share/avsystemsound/`（同一固件的 `nflasha15` 离线解包） | `beeplist.txt` 的 kind 表（kind 3 = 单拍 KASHA；kind 7/8/9/11/12 = 连拍/Hi 速快门，priority 6；连续 kind 的 loop/first 长度用于注册几何；`0x0A..0x0F` 保留）以及 6 个原厂快门文件（用于原厂候选/退出恢复，均在相机本机读取）。原厂文件不随包发布。 |
+| A1 4.00 `/usr/share/avsystemsound/`（同一固件的 `nflasha15` 离线解包） | `beeplist.txt` 的 kind 表（kind 1 = KA、kind 2 = SHA、kind 3 = 单拍 KASHA；kind 7/8/9/11/12 = 连拍/Hi 速快门，priority 6；原厂连续 kind 的 loop/first 长度用于原厂候选几何；`0x0A..0x0F` 保留）以及 8 个原厂快门文件（含 KA/SHA，用于原厂候选/退出恢复，均在相机本机读取）。原厂文件不随包发布。 |
 | A1 4.00 `libObj.so`（同一固件离线解包） | `InfraInput::GetInstance`（`0xc9b00`）与 `InfraInput::GetPhyKeyStatusCache`（`0xcab54`）的符号/RVA/首字校验及单例槽 `0x2d0eb0`；用于只读采样 S2 与 C1～C4 按键状态，布局与 V1.69 precap 证据一致。 |
 | [A9 III 自定义声音引擎](https://github.com/aquamoedev/a9m3-custom-firmware/blob/ee98f1997d/native/a9csnd/src/a9_sound_engine.c)（提交 `ee98f1997d`） | 仅对照「分配 AP/CP 缓冲 → 写 AP → 传输 → 注册 kind → `play_ctl` → 恢复原厂」的调用顺序与 131 重试思路；**不使用其任何 RVA、结构体偏移或 CP 注入代码**。 |
 | [A7M4 自定义声音编码器](https://github.com/Erlla/sony-a7m4-custom-firmware/blob/f1e2e8a7b8/native/custom-sounds/worker/src/convert.c)（提交 `f1e2e8a7b8`） | 仅对照 format-0 块编码（1 B 指数 0..7 + 31 B signed int8）；本工程采用同一 0..7 块头子集。 |
