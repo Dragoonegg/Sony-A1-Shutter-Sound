@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.SO binary
+*.SHA -text
+*.zip binary
+*.wav binary
